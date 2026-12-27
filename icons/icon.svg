@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Subtle sound wave arcs -->
+  <path d="M98 188 A176 176 0 0 0 98 324" fill="none" stroke="url(#cyan)" stroke-width="18" stroke-linecap="round" opacity="0.85"/>
+  <path d="M62 152 A228 228 0 0 0 62 360" fill="none" stroke="url(#cyan)" stroke-width="14" stroke-linecap="round" opacity="0.45"/>
+  <path d="M414 188 A176 176 0 0 1 414 324" fill="none" stroke="url(#gold)" stroke-width="18" stroke-linecap="round" opacity="0.85"/>
+  <path d="M450 152 A228 228 0 0 1 450 360" fill="none" stroke="url(#gold)" stroke-width="14" stroke-linecap="round" opacity="0.45"/>
+  <!-- Volleyball core -->
+  <circle cx="256" cy="256" r="126" fill="#F8FAFC"/>
+  <clipPath id="ballClip">
+    <circle cx="256" cy="256" r="124"/>
+  </clipPath>
+  <g clip-path="url(#ballClip)">
+    <!-- Colored panels -->
+    <path d="M256 256 C290 190 345 140 400 130 L400 290 C340 270 290 265 256 256 Z" fill="url(#gold)"/>
+    <path d="M256 256 C195 215 135 190 110 140 L110 340 C155 295 205 270 256 256 Z" fill="url(#cyan)"/>
+    <!-- Volleyball seams -->
+    <path d="M256 128 C236 185 240 225 256 256" fill="none" stroke="#0F172A" stroke-width="16" stroke-linecap="round"/>
+    <path d="M138 318 C186 290 226 270 256 256" fill="none" stroke="#0F172A" stroke-width="16" stroke-linecap="round"/>
+    <path d="M374 318 C326 290 286 270 256 256" fill="none" stroke="#0F172A" stroke-width="16" stroke-linecap="round"/>
+    <path d="M170 152 C205 186 226 220 256 256" fill="none" stroke="#0F172A" stroke-width="12" stroke-linecap="round" opacity="0.2"/>
+    <path d="M168 362 C218 332 252 325 344 362" fill="none" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+    <path d="M318 148 C340 202 346 240 388 264" fill="none" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+    <path d="M194 148 C172 202 166 240 124 264" fill="none" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+  </g>
+  <circle cx="256" cy="256" r="126" fill="none" stroke="#0F172A" stroke-width="16"/>
+</svg>

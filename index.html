@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CourtVoice — Volleyball Smart Scorekeeper</title>
+  <meta name="description" content="Android-friendly Volleyball Smart Scorekeeper PWA with hands-free English (India) and Hindi (India) voice commands, balanced daily teams, and one-tap manual backup." />
+  <meta name="theme-color" content="#08101c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="CourtVoice logo" class="brand-icon" />
+        <div class="brand-text">
+          <h1 class="brand-title">CourtVoice</h1>
+          <span class="brand-sub topbar-brand-sub">Volleyball Scorekeeper</span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Primary">
+        <button class="desktop-nav-btn active" data-tab="scoreboard" id="dnav-scoreboard">Scoreboard</button>
+        <button class="desktop-nav-btn" data-tab="teams" id="dnav-teams">Teams</button>
+        <button class="desktop-nav-btn" data-tab="voice" id="dnav-voice">Voice &amp; Mic</button>
+        <button class="desktop-nav-btn" data-tab="history" id="dnav-history">Rules &amp; History</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btn-install-pwa" title="Install app" aria-label="Install app" hidden>📲</button>
+        <button class="icon-btn" id="btn-wakelock" title="Keep screen awake" aria-label="Keep screen awake">☀️</button>
+        <button class="icon-btn" id="btn-theme" title="Switch daylight/dark contrast" aria-label="Switch theme">🌓</button>
+        <button class="icon-btn" id="btn-fullscreen" title="Fullscreen scoreboard" aria-label="Toggle fullscreen">⛶</button>
+      </div>
+    </header>
+
+    <!-- Insecure HTTP warning (shown dynamically when not HTTPS / localhost) -->
+    <div id="insecure-banner" class="banner banner-danger hidden" role="alert">
+      <div>
+        <strong>HTTPS Required for Microphone &amp; Voice</strong>
+        Android Chrome blocks microphone access on plain HTTP or <code>file://</code> pages. Manual scoring still works. Host on HTTPS (GitHub Pages / Netlify / Cloudflare Pages) to enable hands-free voice scoring.
+      </div>
+      <button class="btn btn-sm" id="btn-dismiss-insecure">Hide</button>
+    </div>
+
+    <!-- New Day Fresh Match Suggestion Banner -->
+    <div id="newday-banner" class="banner banner-ok hidden" role="status">
+      <div>
+        <strong>Good morning! New match day detected.</strong>
+        Start a fresh match for today? Yesterday’s finished match stays safely in History.
+      </div>
+      <div class="input-row">
+        <button class="btn btn-sm btn-ok" id="btn-newday-start">Fresh Match</button>
+        <button class="btn btn-sm" id="btn-newday-dismiss">Later</button>
+      </div>
+    </div>
+
+    <main class="main-content">
+      <!-- ==================== VIEW 1: SCOREBOARD ==================== -->
+      <section class="view-panel active" id="view-scoreboard" aria-label="Live Scoreboard">
+        <!-- Match Metadata & Live Status -->
+        <div class="match-meta-bar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="set-badge" id="sb-set-label">SET 1 / 3</span>
+            <span class="set-rule-chip" id="sb-rule-chip">TO 25 • WIN BY 2</span>
+            <span class="situation-chip hidden" id="sb-situation-chip">SET POINT</span>
+          </div>
+
+          <div class="status-chips">
+            <button class="status-chip" id="chip-mic-status" data-goto-tab="voice" title="Open Microphone Diagnostics">
+              <span class="dot" id="dot-mic"></span>
+              <span id="txt-mic-chip">Mic: Untested</span>
+            </button>
+            <button class="status-chip" id="chip-speech-status" data-goto-tab="voice" title="Open Voice Engine Status">
+              <span class="dot" id="dot-speech"></span>
+              <span id="txt-speech-chip">Voice: Off</span>
+            </button>
+            <span class="status-chip" id="chip-lang-display">EN-IN</span>
+            <span class="status-chip" id="chip-awake-status" title="Screen Wake Lock status">
+              <span class="dot" id="dot-awake"></span>
+              <span id="txt-awake-chip">Awake: Off</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Completed Sets Chips -->
+        <div class="sets-history-strip hidden" id="sb-completed-sets"></div>
+
+        <!-- Match Completion Banner -->
+        <div class="match-complete-card hidden" id="sb-match-complete" role="status" aria-live="polite">
+          <div style="font-size:0.8rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);">Match Complete</div>
+          <h2 id="sb-winner-headline">Warriors Win!</h2>
+          <p id="sb-winner-summary">Final sets: 2 – 1</p>
+          <div class="input-row" style="justify-content:center;margin-top:6px;">
+            <button class="btn btn-ok btn-lg" id="btn-complete-rematch">Rematch (Same Teams)</button>
+            <button class="btn btn-lg" id="btn-complete-fresh">Fresh Morning Match</button>
+          </div>
+        </div>
+
+        <!-- Set Break Banner (when auto-advance is turned off) -->
+        <div class="banner banner-ok hidden" id="sb-set-break">
+          <div>
+            <strong id="sb-set-break-title">Set 1 Complete!</strong>
+            <span id="sb-set-break-sub">Tap to start the next set (or Undo if mis-scored).</span>
+          </div>
+          <button class="btn btn-ok" id="btn-start-next-set">Start Next Set</button>
+        </div>
+
+        <!-- Giant Scoreboard Cards -->
+        <div class="scoreboard-grid" id="sb-grid">
+          <!-- Team A -->
+          <article class="team-card team-card-a" id="card-team-a">
+            <div>
+              <div class="team-header">
+                <button class="team-name-btn" id="btn-edit-name-a" title="Tap to edit team name">
+                  <span id="sb-name-a">Warriors</span>
+                  <span class="edit-icon" aria-hidden="true">✎</span>
+                </button>
+                <button class="serve-badge" id="btn-serve-a" title="Toggle serve">● Serve</button>
+              </div>
+              <div class="sets-row">
+                <span>Sets</span>
+                <span class="set-dots" id="sb-sets-dots-a"></span>
+                <span id="sb-sets-count-a">0</span>
+              </div>
+            </div>
+
+            <button class="score-tap-area" id="tap-score-a" aria-label="Add 1 point to Team A">
+              <span class="score-digit" id="sb-score-a">0</span>
+            </button>
+
+            <button class="btn-plus-one" id="btn-plus-a">
+              <span>+1</span>
+              <span id="btn-plus-label-a">Warriors</span>
+            </button>
+          </article>
+
+          <!-- Team B -->
+          <article class="team-card team-card-b" id="card-team-b">
+            <div>
+              <div class="team-header">
+                <button class="team-name-btn" id="btn-edit-name-b" title="Tap to edit team name">
+                  <span id="sb-name-b">Eagles</span>
+                  <span class="edit-icon" aria-hidden="true">✎</span>
+                </button>
+                <button class="serve-badge" id="btn-serve-b" title="Toggle serve">● Serve</button>
+              </div>
+              <div class="sets-row">
+                <span>Sets</span>
+                <span class="set-dots" id="sb-sets-dots-b"></span>
+                <span id="sb-sets-count-b">0</span>
+              </div>
+            </div>
+
+            <button class="score-tap-area" id="tap-score-b" aria-label="Add 1 point to Team B">
+              <span class="score-digit" id="sb-score-b">0</span>
+            </button>
+
+            <button class="btn-plus-one" id="btn-plus-b">
+              <span>+1</span>
+              <span id="btn-plus-label-b">Eagles</span>
+            </button>
+          </article>
+        </div>
+
+        <!-- Backup Manual Controls -->
+        <div class="action-bar">
+          <button class="btn btn-lg btn-undo" id="btn-undo" disabled>↩ Undo Last Point</button>
+          <button class="btn btn-lg" id="btn-new-match">↻ New Match</button>
+          <button class="btn btn-lg btn-danger" id="btn-reset-match">✕ Reset</button>
+        </div>
+
+        <!-- Voice Control Strip -->
+        <div class="voice-bar">
+          <div class="voice-bar-top">
+            <button class="btn-listen" id="btn-toggle-listen">
+              <span id="listen-btn-icon">🎙</span>
+              <span id="listen-btn-text">Start Voice Listening</span>
+            </button>
+            <button class="btn" id="btn-quick-announce" title="Read score aloud">🔊 Score</button>
+            <button class="btn" id="btn-quick-swap" title="Swap left/right court sides">⇄ Sides</button>
+            <select class="select" id="quick-lang-select" aria-label="Voice recognition language" style="width:auto;min-width:128px;min-height:46px;">
+              <option value="en-IN">English (IN)</option>
+              <option value="hi-IN">Hindi (IN)</option>
+            </select>
+          </div>
+
+          <div class="last-command-box">
+            <div class="last-command-text">
+              <span class="last-command-label">Last Voice Command</span>
+              <span class="last-command-quote" id="sb-last-cmd-text">Say “[Team name] point”, “Undo”, or “Show score”</span>
+              <span class="interim-line hidden" id="sb-interim-text"></span>
+            </div>
+            <span class="cmd-badge" id="sb-last-cmd-badge">READY</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: TEAMS & DAILY ATTENDANCE ==================== -->
+      <section class="view-panel" id="view-teams" aria-label="Daily Players and Team Management">
+        <!-- Team Names Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Team Names &amp; Voice Aliases</h2>
+              <p class="card-desc">Changes apply immediately to the scoreboard, voice commands, and spoken announcements.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="input-team-a-name">Team 1 Name</label>
+              <input class="input" id="input-team-a-name" type="text" maxlength="24" placeholder="e.g., Warriors" />
+              <label for="input-team-a-alias" style="margin-top:6px;">Voice Alias (optional, comma-separated)</label>
+              <input class="input" id="input-team-a-alias" type="text" maxlength="60" placeholder="e.g., red, alpha, वॉरियर्स" />
+            </div>
+            <div class="field">
+              <label for="input-team-b-name">Team 2 Name</label>
+              <input class="input" id="input-team-b-name" type="text" maxlength="24" placeholder="e.g., Eagles" />
+              <label for="input-team-b-alias" style="margin-top:6px;">Voice Alias (optional, comma-separated)</label>
+              <input class="input" id="input-team-b-alias" type="text" maxlength="60" placeholder="e.g., blue, beta, ईगल्स" />
+            </div>
+          </div>
+          <div class="input-row">
+            <button class="btn btn-primary" id="btn-save-team-names">Save Team Names</button>
+          </div>
+        </div>
+
+        <!-- Daily Attendance Pool -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Today’s Attendance (<span id="attendance-count">0</span> present)</h2>
+              <p class="card-desc">Tick who turned up this morning. Supports 10, 11, 12, or any player count.</p>
+            </div>
+            <div class="count-pills">
+              <button class="btn btn-sm" id="btn-preset-10">Quick 10</button>
+              <button class="btn btn-sm" id="btn-preset-11">Quick 11</button>
+              <button class="btn btn-sm" id="btn-preset-12">Quick 12</button>
+              <button class="btn btn-sm" id="btn-select-all">All</button>
+              <button class="btn btn-sm" id="btn-select-none">None</button>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <input class="input" id="input-new-player" type="text" maxlength="28" placeholder="Add new player name..." />
+            <select class="select" id="select-new-rating" aria-label="Skill rating" style="width:auto;min-width:110px;">
+              <option value="5">Skill 5★</option>
+              <option value="4">Skill 4★</option>
+              <option value="3" selected>Skill 3★</option>
+              <option value="2">Skill 2★</option>
+              <option value="1">Skill 1★</option>
+            </select>
+            <button class="btn btn-primary" id="btn-add-player">+ Add</button>
+          </div>
+
+          <div class="roster-grid" id="roster-grid"></div>
+        </div>
+
+        <!-- Balanced Split Result -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Team Lineups</h2>
+              <p class="card-desc" id="split-summary-note">Balance players by skill rating, then move anyone manually.</p>
+            </div>
+            <div class="input-row">
+              <button class="btn btn-primary" id="btn-auto-balance">⚖ Auto-Balance</button>
+              <button class="btn" id="btn-reshuffle">🔀 Shuffle Split</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="team-split-col col-a">
+              <div class="team-col-header">
+                <span class="team-col-title" id="split-title-a">Warriors</span>
+                <span class="set-rule-chip" id="split-stats-a">0 players</span>
+              </div>
+              <div id="split-list-a" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+            <div class="team-split-col col-b">
+              <div class="team-col-header">
+                <span class="team-col-title" id="split-title-b">Eagles</span>
+                <span class="set-rule-chip" id="split-stats-b">0 players</span>
+              </div>
+              <div id="split-list-b" style="display:flex;flex-direction:column;gap:6px;"></div>
+            </div>
+          </div>
+
+          <div id="unassigned-wrap" class="hidden">
+            <p class="card-desc" style="margin-bottom:6px;"><strong>Unassigned / Sitting Out:</strong></p>
+            <div id="split-list-unassigned" class="command-chips"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: VOICE & MIC DIAGNOSTICS ==================== -->
+      <section class="view-panel" id="view-voice" aria-label="Microphone and Voice Recognition Settings">
+        <!-- Separate Diagnostics Status -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Microphone &amp; Speech Diagnostics</h2>
+              <p class="card-desc">Microphone permission and Speech Recognition are checked separately — permission alone does not guarantee voice commands work.</p>
+            </div>
+            <button class="btn btn-sm" id="btn-refresh-diag">Refresh Checks</button>
+          </div>
+
+          <div class="diag-grid">
+            <div class="diag-box">
+              <span class="diag-k">1. Secure Context (HTTPS)</span>
+              <span class="diag-v"><span class="dot" id="diag-dot-https"></span><span id="diag-val-https">Checking...</span></span>
+              <span class="diag-sub" id="diag-sub-https"></span>
+            </div>
+            <div class="diag-box">
+              <span class="diag-k">2. Mic Permission (Hardware)</span>
+              <span class="diag-v"><span class="dot" id="diag-dot-mic"></span><span id="diag-val-mic">Untested</span></span>
+              <span class="diag-sub" id="diag-sub-mic"></span>
+            </div>
+            <div class="diag-box">
+              <span class="diag-k">3. Speech Recognition API</span>
+              <span class="diag-v"><span class="dot" id="diag-dot-speech"></span><span id="diag-val-speech">Checking...</span></span>
+              <span class="diag-sub" id="diag-sub-speech"></span>
+            </div>
+            <div class="diag-box">
+              <span class="diag-k">4. Browser / Network / TTS</span>
+              <span class="diag-v"><span class="dot" id="diag-dot-env"></span><span id="diag-val-env">Checking...</span></span>
+              <span class="diag-sub" id="diag-sub-env"></span>
+            </div>
+          </div>
+
+          <!-- Explicit Mic Permission Test + Live Level Bar -->
+          <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
+            <div class="input-row">
+              <button class="btn btn-primary btn-lg" id="btn-test-mic">🎤 Test Microphone Permission</button>
+              <button class="btn btn-lg" id="btn-voice-listen-2">🎙 Start Listening</button>
+              <button class="btn" id="btn-test-tts">🔊 Test Speaker</button>
+            </div>
+            <div>
+              <div class="range-header" style="margin-bottom:4px;">
+                <span style="font-size:0.8rem;color:var(--text-muted);">Live Mic Input Level</span>
+                <span class="range-value" id="mic-level-label">0%</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill" id="mic-level-fill"></div></div>
+            </div>
+          </div>
+
+          <!-- Conditional Denied Help Box -->
+          <div id="mic-denied-help" class="banner banner-danger hidden" style="margin:0;">
+            <div>
+              <strong>How to re-enable Microphone in Android Chrome:</strong>
+              <ol class="guide-steps" style="margin-top:6px;">
+                <li>Tap the <strong>lock / tune icon</strong> on the left side of Chrome’s address bar.</li>
+                <li>Tap <strong>Permissions</strong> → <strong>Microphone</strong> → select <strong>Allow</strong>.</li>
+                <li>If still blocked, open Android <strong>Settings → Apps → Chrome → Permissions → Microphone → Allow while using the app</strong>.</li>
+                <li>Reload this page and tap <strong>Test Microphone Permission</strong> again.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- Language & Outdoor Noise Safeguards -->
+        <div class="card">
+          <h2 class="card-title">Voice Language &amp; Noise Safeguards</h2>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="voice-lang-select">Recognition &amp; Announcement Language</label>
+              <select class="select" id="voice-lang-select">
+                <option value="en-IN">English (India) — en-IN</option>
+                <option value="hi-IN">Hindi (India) — hi-IN</option>
+              </select>
+              <span style="font-size:0.78rem;color:var(--text-muted);">
+                Tip: Both modes understand common Hinglish/transliterated commands. True simultaneous bilingual listening is limited by Android’s single-locale Web Speech engine.
+              </span>
+            </div>
+
+            <div class="field">
+              <div class="range-header">
+                <label for="voice-confidence">Confidence Threshold</label>
+                <span class="range-value" id="voice-confidence-val">65%</span>
+              </div>
+              <input type="range" id="voice-confidence" min="40" max="90" step="5" value="65" />
+              <span style="font-size:0.78rem;color:var(--text-muted);">Higher = fewer accidental points on noisy courts.</span>
+            </div>
+
+            <div class="field">
+              <div class="range-header">
+                <label for="voice-cooldown">Duplicate Guard Cooldown</label>
+                <span class="range-value" id="voice-cooldown-val">2.5s</span>
+              </div>
+              <input type="range" id="voice-cooldown" min="1000" max="5000" step="250" value="2500" />
+              <span style="font-size:0.78rem;color:var(--text-muted);">Blocks repeated scoring inside this window.</span>
+            </div>
+
+            <div class="field">
+              <div class="range-header">
+                <label for="voice-rate">Speaker Voice Speed</label>
+                <span class="range-value" id="voice-rate-val">1.0x</span>
+              </div>
+              <input type="range" id="voice-rate" min="0.8" max="1.3" step="0.05" value="1.0" />
+              <span style="font-size:0.78rem;color:var(--text-muted);">Slow down slightly for loud outdoor wind.</span>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Require action word (“point” / “score” / “पॉइंट”)</strong>
+              <span>Strongly recommended outdoors so cheering a team name never adds a point.</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-require-action" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Speak updated score through phone speaker</strong>
+              <span>Automatically mutes command processing while announcing (echo guard).</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-announce-score" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Play confirmation chimes</strong>
+              <span>Distinct tones for point, set win, match win, undo, and ignored noise.</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-play-sounds" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Strict zero-confidence rejection</strong>
+              <span>Enable only if you want to reject phrases when Chrome omits a confidence score (0%).</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-strict-zero" /><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <!-- Supported Commands & Simulator -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Voice Commands &amp; Dry-Run Tester</h2>
+              <p class="card-desc">Tap any sample phrase below (or type your own) to test the exact parser &amp; scoring feedback without needing a microphone.</p>
+            </div>
+          </div>
+          <div class="command-chips" id="sample-command-chips"></div>
+          <div class="input-row">
+            <input class="input" id="sim-input" type="text" placeholder='Try: "Warriors point" or "ईगल्स पॉइंट" or "Undo"' />
+            <input class="input" id="sim-conf" type="number" min="0" max="1" step="0.05" value="0.90" style="max-width:96px;" title="Simulated confidence 0.0–1.0" />
+            <button class="btn btn-primary" id="btn-sim-run">Run Test</button>
+          </div>
+        </div>
+
+        <!-- Voice Activity Log -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Recent Voice Activity</h2>
+            <button class="btn btn-sm" id="btn-clear-voice-log">Clear Log</button>
+          </div>
+          <div class="log-list" id="voice-log-list">
+            <p class="card-desc">No voice commands heard yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: RULES, HISTORY & ANDROID GUIDE ==================== -->
+      <section class="view-panel" id="view-history" aria-label="Scoring Rules and Match History">
+        <!-- Configurable Rules -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Match Scoring Rules</h2>
+              <p class="card-desc">Default: Best of 3 sets (25 / 25 / 15), win by 2 points.</p>
+            </div>
+            <button class="btn btn-sm" id="btn-rules-default">Restore Defaults</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="rule-best-of">Match Format</label>
+              <select class="select" id="rule-best-of">
+                <option value="1">Single Set (Best of 1)</option>
+                <option value="3" selected>Best of 3 Sets (Default)</option>
+                <option value="5">Best of 5 Sets</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rule-win-by">Win-By Margin</label>
+              <select class="select" id="rule-win-by">
+                <option value="2" selected>Win by 2 points (Standard)</option>
+                <option value="1">Win by 1 point (Golden Point)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rule-regular-pts">Regular Set Target Points</label>
+              <input class="input" id="rule-regular-pts" type="number" min="5" max="50" value="25" />
+            </div>
+            <div class="field">
+              <label for="rule-deciding-pts">Deciding Final Set Target Points</label>
+              <input class="input" id="rule-deciding-pts" type="number" min="5" max="50" value="15" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="rule-point-cap">Hard Point Cap (0 = unlimited deuce)</label>
+            <input class="input" id="rule-point-cap" type="number" min="0" max="60" value="0" />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Auto-advance to next set</strong>
+              <span>Moves straight into Set 2 / Set 3 after a set win (Undo still reverts it cleanly).</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-auto-advance" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Side-switch announcement between sets</strong>
+              <span>Swaps team display left/right and reminds players to switch sides.</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-side-switch" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="input-row">
+            <button class="btn btn-primary" id="btn-save-rules">Save Scoring Rules</button>
+          </div>
+        </div>
+
+        <!-- Match History -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Match History</h2>
+              <p class="card-desc">Saved locally on this phone. Works 100% offline.</p>
+            </div>
+            <div class="input-row">
+              <button class="btn btn-sm" id="btn-export-csv">Export CSV</button>
+              <button class="btn btn-sm" id="btn-export-json">Export JSON</button>
+              <button class="btn btn-sm btn-danger" id="btn-clear-history">Clear All</button>
+            </div>
+          </div>
+          <div id="history-list" style="display:flex;flex-direction:column;gap:8px;">
+            <p class="card-desc">No completed matches yet. Finished matches are archived automatically.</p>
+          </div>
+        </div>
+
+        <!-- Honest Android Setup Notes -->
+        <div class="card">
+          <h2 class="card-title">Court-Side Android Tips &amp; Honest Limits</h2>
+          <ol class="guide-steps">
+            <li><strong>Install as an App:</strong> In Android Chrome, open menu (⋮) → <strong>Add to Home screen / Install app</strong> for full-screen launch and offline interface access.</li>
+            <li><strong>Screen Awake:</strong> Keep the phone open in Full-Screen Scoreboard mode and tap the ☀️ button to keep the screen awake during matches. Do <em>not</em> lock the screen — Android suspends web voice recognition when locked or backgrounded.</li>
+            <li><strong>Outdoor Placement:</strong> Prop the phone near the net/sideline on a steady stand, connect a small Bluetooth speaker if players are far away, and lower glare with the 🌓 Daylight mode.</li>
+            <li><strong>Internet Note:</strong> The app UI, manual scoring, team balancing, and match history work <strong>100% offline</strong>. Android Chrome’s Web Speech Recognition normally requires mobile data/Wi-Fi unless an offline speech pack is installed in Android Google Settings.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="bottom-nav" aria-label="Bottom Navigation">
+      <button class="nav-btn active" data-tab="scoreboard" id="bnav-scoreboard">
+        <span class="nav-icon">🏐</span><span>Scoreboard</span>
+      </button>
+      <button class="nav-btn" data-tab="teams" id="bnav-teams">
+        <span class="nav-icon">👥</span><span>Teams</span>
+      </button>
+      <button class="nav-btn" data-tab="voice" id="bnav-voice">
+        <span class="nav-icon">🎙</span><span>Voice &amp; Mic</span>
+      </button>
+      <button class="nav-btn" data-tab="history" id="bnav-history">
+        <span class="nav-icon">📋</span><span>Rules/Log</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Edit Team Name Modal -->
+  <div class="modal-backdrop hidden" id="modal-edit-team" role="dialog" aria-modal="true" aria-labelledby="modal-edit-title">
+    <div class="modal">
+      <h3 id="modal-edit-title">Edit Team Name</h3>
+      <div class="field">
+        <label for="modal-team-name">Team Name</label>
+        <input class="input" id="modal-team-name" type="text" maxlength="24" />
+      </div>
+      <div class="field">
+        <label for="modal-team-alias">Voice Aliases (optional, comma-separated)</label>
+        <input class="input" id="modal-team-alias" type="text" maxlength="60" placeholder="e.g., red, alpha" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="modal-edit-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-edit-save">Update Team</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Match Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="modal-confirm-reset" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+    <div class="modal">
+      <h3 id="modal-reset-title">Reset Current Match?</h3>
+      <p style="margin:0;color:var(--text-secondary);">This clears the current set scores and sets won back to 0–0. Your team names, players, and saved match history will NOT be deleted.</p>
+      <div class="modal-actions">
+        <button class="btn" id="modal-reset-cancel">Cancel</button>
+        <button class="btn btn-danger-solid" id="modal-reset-confirm">Yes, Reset to 0–0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Match Modal -->
+  <div class="modal-backdrop hidden" id="modal-new-match" role="dialog" aria-modal="true" aria-labelledby="modal-new-title">
+    <div class="modal">
+      <h3 id="modal-new-title">Start a New Match</h3>
+      <p style="margin:0;color:var(--text-secondary);">Choose how you want to start. If the current match is finished, it is already saved in Match History.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-ok btn-lg" id="btn-nm-same">Rematch (Same Teams &amp; Players)</button>
+        <button class="btn btn-primary btn-lg" id="btn-nm-swap">Rematch &amp; Swap Court Sides</button>
+        <button class="btn btn-lg" id="btn-nm-reshuffle">Fresh Morning Match (Pick Attendance &amp; Shuffle)</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="modal-new-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
