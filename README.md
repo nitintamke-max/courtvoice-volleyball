@@ -1,14 +1,14 @@
 # CourtVoice — Volleyball Smart Scorekeeper (PWA)
 
-An **Android-friendly Progressive Web App (PWA)** designed for daily morning volleyball matches with **10–12 players**, one court-side Android phone, **no camera**, and **hands-free voice scoring** in **English (India)** and **Hindi (India)** — backed by huge one-tap manual controls and Undo.
+An **Android-friendly Progressive Web App (PWA)** designed for daily morning volleyball matches with **10–12 players**, one court-side Android phone, **no camera**, and **hands-free voice scoring** in **English (India)**, **Hindi (India)**, and **Marathi (India)** — backed by huge one-tap manual controls and Undo.
 
 ---
 
 ## Key Features
 
 - **Hands-Free Voice Scoring (Primary)**
-  - Supports **English (`en-IN`)** and **Hindi (`hi-IN`)** plus common Hinglish/transliterated phrases.
-  - Commands: `"[Team name] point"`, `"[Team name] score"`, `"Undo"`, `"Show score"` (and Hindi equivalents like `"[Team] पॉइंट"`, `"[Team] अंक"`, `"वापस"`, `"स्कोर बताओ"`).
+  - Supports **English (`en-IN`)**, **Hindi (`hi-IN`)**, and **Marathi (`mr-IN` — मराठी)** plus common transliterated phrases.
+  - Commands: `"[Team name] point"`, `"[Team name] score"`, `"Undo"`, `"Show score"` (Hindi: `"[Team] पॉइंट"`, `"[Team] अंक"`, `"वापस"`, `"स्कोर बताओ"`; Marathi: `"[Team] गुण"`, `"[Team] पॉईंट"`, `"मागे"`, `"रद्द करा"`, `"स्कोर सांगा"`).
   - **Outdoor noise safeguards**: requires action word (`point`/`score`/`पॉइंट`) by default, confidence threshold slider, duplicate cooldown guard (default `2.5s`), ambiguity rejection (e.g., hearing both teams), and **acoustic echo guard** (ignores audio while speaking the updated score).
   - Announces every scored point, set win, match win, undo, and score request via phone speaker.
 - **Separate Microphone & Speech Recognition Diagnostics**

@@ -1,5 +1,5 @@
 /**
- * CourtVoice — English (India) & Hindi (India) Voice Command Parser
+ * CourtVoice — English (India), Hindi (India) & Marathi (India) Voice Command Parser
  * Prioritizes accuracy and zero false-positive scoring in noisy outdoor courts.
  */
 
@@ -8,10 +8,11 @@ const POINT_KEYWORDS = [
   'point', 'points', 'score', 'scored', 'scores', 'plus', 'one', 'won', 'win', 'goal',
   // Common Android Chrome en-IN mishears for "point"
   'poin', 'pint', 'paint',
-  // Hinglish / Romanized Hindi
-  'ek', 'ank', 'paunt', 'poynt', 'paints',
-  // Hindi Devanagari
-  'पॉइंट', 'पॉइंट्स', 'प्वाइंट', 'प्वॉइंट', 'प्वाइंट्स', 'पाइंट', 'पॉइन्ट', 'अंक', 'स्कोर', 'एक', 'जीता', 'मिला', 'प्लस',
+  // Hinglish / Romanized Hindi & Marathi
+  'ek', 'ank', 'gun', 'ek gun', 'milala', 'paunt', 'poynt', 'poyint', 'paints',
+  // Hindi & Marathi Devanagari
+  'पॉइंट', 'पॉइंट्स', 'पॉईंट', 'पॉईंट्स', 'प्वाइंट', 'प्वॉइंट', 'प्वाइंट्स', 'पाइंट', 'पॉइन्ट',
+  'अंक', 'गुण', 'स्कोर', 'एक', 'जीता', 'मिला', 'मिळाला', 'जिंकला', 'प्लस',
 ];
 
 const UNDO_KEYWORDS = [
@@ -19,10 +20,12 @@ const UNDO_KEYWORDS = [
   'undo', 'cancel', 'mistake', 'wrong', 'revert', 'back', 'delete',
   // Common Android Chrome mishears for "undo"
   'undu', 'on do', 'and do', 'under last',
-  // Hinglish / Romanized Hindi
+  // Hinglish / Romanized Hindi & Marathi
   'wapas', 'vapas', 'galat', 'hatao', 'piche', 'peecha', 'radd', 'cancel karo',
-  // Hindi Devanagari
-  'अंडू', 'अनडू', 'वापस', 'गलत', 'रद्द', 'हटाओ', 'पीछे', 'कैंसल', 'मिटाओ',
+  'mage', 'maghari', 'chuk', 'chukiche', 'kadha', 'hatva', 'parat ghya', 'purvavat',
+  // Hindi & Marathi Devanagari
+  'अंडू', 'अनडू', 'वापस', 'गलत', 'रद्द', 'रद्द करा', 'हटाओ', 'पीछे', 'कैंसल', 'मिटाओ',
+  'मागे', 'माघारी', 'पूर्ववत', 'चूक', 'चुकीचे', 'काढा', 'हटवा', 'परत घ्या',
 ];
 
 const SHOW_SCORE_KEYWORDS = [
@@ -30,50 +33,65 @@ const SHOW_SCORE_KEYWORDS = [
   'show score', 'what is the score', 'whats the score', "what's the score",
   'current score', 'read score', 'tell score', 'tell the score', 'score please',
   'score update', 'check score', 'announce score', 'score',
-  // Hinglish / Romanized Hindi
+  // Hinglish / Romanized Hindi & Marathi
   'score kya hai', 'score batao', 'score dikhao', 'kya score hai', 'kitna score hai', 'hisab',
-  // Hindi Devanagari
+  'score sanga', 'gun sanga', 'score dakhva', 'kiti score', 'gun kiti', 'score kay aahe',
+  // Hindi & Marathi Devanagari
   'स्कोर बताओ', 'स्कोर क्या है', 'स्कोर दिखाओ', 'कितना स्कोर', 'क्या स्कोर', 'स्कोर बोलो', 'अंक बताओ',
+  'स्कोर सांगा', 'स्कोर दाखवा', 'गुण सांगा', 'गुणफलक', 'किती स्कोर', 'स्कोर काय आहे', 'गुण किती', 'गुण काय',
 ];
 
-const TEAM_GENERIC_A = ['team a', 'team one', 'team 1', 'first team', 'टीम ए', 'टीम वन', 'टीम 1', 'टीम एक', 'पहली टीम'];
-const TEAM_GENERIC_B = ['team b', 'team two', 'team 2', 'second team', 'टीम बी', 'टीम टू', 'टीम 2', 'टीम दो', 'दूसरी टीम'];
+const TEAM_GENERIC_A = [
+  'team a', 'team one', 'team 1', 'first team',
+  'टीम ए', 'टीम वन', 'टीम 1', 'टीम एक', 'पहली टीम',
+  'टीम अ', 'संघ अ', 'संघ एक', 'संघ 1', 'पहिला संघ', 'पहिली टीम',
+];
+const TEAM_GENERIC_B = [
+  'team b', 'team two', 'team 2', 'second team',
+  'टीम बी', 'टीम टू', 'टीम 2', 'टीम दो', 'दूसरी टीम',
+  'टीम ब', 'संघ ब', 'संघ दोन', 'संघ 2', 'दुसरा संघ', 'दुसरी टीम',
+];
 
-const HINDI_NUM_MAP = { '१': '1', '२': '2', '३': '3', '४': '4', '५': '5' };
+const DEVANAGARI_NUM_MAP = { '०': '0', '१': '1', '२': '2', '३': '3', '४': '4', '५': '5', '६': '6', '७': '7', '८': '8', '९': '9' };
 
-// Common English team name -> Hindi Devanagari phonetic hints for seamless bilingual usability
+// Common English team name -> Hindi/Marathi Devanagari phonetic hints for seamless multi-language usability
 const TEAM_TRANSLITERATIONS = {
-  warriors: ['वॉरियर्स', 'वारियर्स', 'वरियर्स', 'वॉरियर'],
+  warriors: ['वॉरियर्स', 'वारियर्स', 'वरियर्स', 'वॉरियर', 'वॉरिअर्स'],
+  titans: ['टायटन्स', 'टाइटन्स', 'टायटन', 'टाइटन'],
   eagles: ['ईगल्स', 'इगल्स', 'ईगल'],
-  tigers: ['टाइगर्स', 'टाइगर', 'टायगर्स'],
-  lions: ['लायंस', 'लायन', 'लॉयन'],
-  kings: ['किंग्स', 'किंग'],
+  tigers: ['टाइगर्स', 'टाइगर', 'टायगर्स', 'टायगर'],
+  lions: ['लायंस', 'लायन', 'लॉयन', 'लायन्स'],
+  kings: ['किंग्स', 'किंग', 'किंग्ज'],
+  royals: ['रॉयल्स', 'रॉयल'],
   rockets: ['रॉकेट्स', 'रॉकेट'],
-  spikers: ['स्पाइकर्स', 'स्पाइकर'],
+  spikers: ['स्पाइकर्स', 'स्पाइकर', 'स्पायकर्स'],
   smashes: ['स्मैशर्स', 'स्मैश'],
-  smashers: ['स्मैशर्स', 'स्मैशर'],
+  smashers: ['स्मैशर्स', 'स्मैशर', 'स्मॅशर्स'],
   red: ['रेड', 'लाल'],
-  blue: ['ब्लू', 'नीला', 'नीली'],
-  green: ['ग्रीन', 'हरा', 'हरी'],
-  yellow: ['येलो', 'पीला', 'पीली'],
-  white: ['व्हाइट', 'सफेद'],
-  black: ['ब्लैक', 'काला', 'काली'],
+  blue: ['ब्लू', 'नीला', 'नीली', 'निळा', 'निळी'],
+  green: ['ग्रीन', 'हरा', 'हरी', 'हिरवा', 'हिरवी'],
+  yellow: ['येलो', 'पीला', 'पीली', 'पिवळा', 'पिवळी'],
+  white: ['व्हाइट', 'व्हाईट', 'सफेद', 'पांढरा', 'पांढरी'],
+  black: ['ब्लैक', 'ब्लॅक', 'काला', 'काली', 'काळा', 'काळी'],
+  orange: ['ऑरेंज', 'केसरी', 'भगवा'],
   gold: ['गोल्ड', 'गोल्डन'],
   alpha: ['अल्फा'],
   beta: ['बीटा'],
-  sun: ['सन', 'सूरज'],
+  sun: ['सन', 'सूरज', 'सूर्य'],
   star: ['स्टार', 'स्टार्स'],
   stars: ['स्टार्स', 'स्टार'],
   morning: ['मॉर्निंग'],
   hawks: ['हॉक्स', 'हॉक'],
-  panthers: ['पैंथर्स', 'पैंथर'],
+  panthers: ['पैंथर्स', 'पैंथर', 'पँथर्स'],
   sharks: ['शार्क्स', 'शार्क'],
   storm: ['स्टॉर्म'],
   thunder: ['थंडर'],
+  maratha: ['मराठा'],
+  kesari: ['केसरी'],
 };
 
 export const DEFAULT_VOICE_SETTINGS = {
-  language: 'en-IN',         // 'en-IN' | 'hi-IN'
+  language: 'en-IN',         // 'en-IN' | 'hi-IN' | 'mr-IN'
   confidenceThreshold: 0.65, // 0.40 - 0.90
   cooldownMs: 2500,          // Duplicate scoring suppression window
   requireActionWord: true,   // Reject bare team names to avoid court chatter misfires
@@ -87,8 +105,8 @@ export const DEFAULT_VOICE_SETTINGS = {
 export function normalizeText(raw) {
   if (!raw) return '';
   let s = String(raw).toLowerCase();
-  for (const [hi, en] of Object.entries(HINDI_NUM_MAP)) {
-    s = s.replaceAll(hi, en);
+  for (const [dev, en] of Object.entries(DEVANAGARI_NUM_MAP)) {
+    s = s.replaceAll(dev, en);
   }
   // Remove punctuation while keeping Latin letters, Devanagari range (\u0900-\u097F), digits, and spaces
   s = s.replace(/[^\p{L}\p{M}\p{N}\s]+/gu, ' ');
@@ -372,10 +390,12 @@ export function parseVoiceCommand(transcript, context) {
 }
 
 /**
- * Generates human-readable spoken announcement in English (India) or Hindi (India).
+ * Generates human-readable spoken announcement in English (India), Hindi (India), or Marathi (India).
  */
 export function formatAnnouncement(event, state, language = 'en-IN') {
-  const isHi = String(language).startsWith('hi');
+  const lang = String(language).toLowerCase();
+  const isHi = lang.startsWith('hi');
+  const isMr = lang.startsWith('mr');
   const nameA = state.teams.A.name;
   const nameB = state.teams.B.name;
   const { A, B } = state.scores;
@@ -383,9 +403,15 @@ export function formatAnnouncement(event, state, language = 'en-IN') {
   if (event.type === 'show_score') {
     if (state.status === 'completed' && state.winner) {
       const winnerName = state.teams[state.winner].name;
+      if (isMr) {
+        return `सामना समाप्त. ${winnerName} विजयी. सेट स्कोर ${state.setsWon.A} विरुद्ध ${state.setsWon.B}.`;
+      }
       return isHi
         ? `मैच समाप्त। ${winnerName} जीता। सेट स्कोर ${state.setsWon.A} और ${state.setsWon.B}।`
         : `Match over. ${winnerName} won. Sets ${state.setsWon.A} to ${state.setsWon.B}.`;
+    }
+    if (isMr) {
+      return `सेट ${state.currentSet}. ${nameA} ${A}, ${nameB} ${B}.`;
     }
     return isHi
       ? `सेट ${state.currentSet}। ${nameA} ${A}, ${nameB} ${B}।`
@@ -397,12 +423,23 @@ export function formatAnnouncement(event, state, language = 'en-IN') {
     let suffix = '';
     if (event.situation?.type === 'match_point') {
       const mpTeam = state.teams[event.situation.team].name;
-      suffix = isHi ? ` ${mpTeam} मैच पॉइंट!` : ` Match point for ${mpTeam}!`;
+      suffix = isMr
+        ? ` ${mpTeam} मॅच पॉईंट!`
+        : isHi
+          ? ` ${mpTeam} मैच पॉइंट!`
+          : ` Match point for ${mpTeam}!`;
     } else if (event.situation?.type === 'set_point') {
       const spTeam = state.teams[event.situation.team].name;
-      suffix = isHi ? ` ${spTeam} सेट पॉइंट!` : ` Set point for ${spTeam}!`;
+      suffix = isMr
+        ? ` ${spTeam} सेट पॉईंट!`
+        : isHi
+          ? ` ${spTeam} सेट पॉइंट!`
+          : ` Set point for ${spTeam}!`;
     } else if (event.situation?.type === 'deuce') {
-      suffix = isHi ? ' ड्यूस!' : ' Deuce!';
+      suffix = isMr ? ' ड्यूस!' : isHi ? ' ड्यूस!' : ' Deuce!';
+    }
+    if (isMr) {
+      return `${teamName} ला एक गुण. ${nameA} ${A}, ${nameB} ${B}.${suffix}`;
     }
     return isHi
       ? `${teamName} को पॉइंट। ${nameA} ${A}, ${nameB} ${B}।${suffix}`
@@ -412,10 +449,15 @@ export function formatAnnouncement(event, state, language = 'en-IN') {
   if (event.type === 'set_won') {
     const winnerName = state.teams[event.winner].name;
     const swapNote = event.sideSwitch
-      ? isHi
-        ? ' कृपया साइड बदलें।'
-        : ' Please switch sides.'
+      ? isMr
+        ? ' कृपया बाजू बदला.'
+        : isHi
+          ? ' कृपया साइड बदलें।'
+          : ' Please switch sides.'
       : '';
+    if (isMr) {
+      return `${winnerName} ने सेट ${event.setNumber} जिंकला, ${event.setScore.A} विरुद्ध ${event.setScore.B}. सेट स्कोर ${event.setsWon.A} विरुद्ध ${event.setsWon.B}.${swapNote}`;
+    }
     return isHi
       ? `${winnerName} ने सेट ${event.setNumber} जीता, ${event.setScore.A} ${event.setScore.B} से। सेट स्कोर ${event.setsWon.A} और ${event.setsWon.B}।${swapNote}`
       : `${winnerName} wins set ${event.setNumber}, ${event.setScore.A} to ${event.setScore.B}. Sets are now ${event.setsWon.A} to ${event.setsWon.B}.${swapNote}`;
@@ -423,12 +465,18 @@ export function formatAnnouncement(event, state, language = 'en-IN') {
 
   if (event.type === 'match_won') {
     const winnerName = state.teams[event.winner].name;
+    if (isMr) {
+      return `अभिनंदन! ${winnerName} ने सामना जिंकला! सेट स्कोर ${event.setsWon.A} विरुद्ध ${event.setsWon.B}!`;
+    }
     return isHi
       ? `बधाई हो! ${winnerName} ने मैच जीता! सेट स्कोर ${event.setsWon.A} और ${event.setsWon.B}।`
       : `Match complete! ${winnerName} wins the match, ${event.setsWon.A} sets to ${event.setsWon.B}!`;
   }
 
   if (event.type === 'undo') {
+    if (isMr) {
+      return `मागील गुण रद्द केला. ${nameA} ${A}, ${nameB} ${B}.`;
+    }
     return isHi
       ? `पिछला पॉइंट वापस लिया गया। ${nameA} ${A}, ${nameB} ${B}।`
       : `Last point undone. ${nameA} ${A}, ${nameB} ${B}.`;

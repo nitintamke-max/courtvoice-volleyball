@@ -40,7 +40,7 @@ const ERROR_MESSAGES = {
     'Speech Recognition needs an active internet connection in Android Chrome (or an installed offline speech pack). Manual scoring still works offline.',
   aborted: 'Speech recognition stopped.',
   'language-not-supported':
-    'Selected language pack is not supported by this browser speech engine. Try English (India) or install the Hindi voice pack in Android settings.',
+    'Selected language pack is not supported by this browser speech engine. Try English (India) or install the Hindi/Marathi voice pack in Android settings.',
   'bad-grammar': 'Speech grammar error occurred.',
 };
 

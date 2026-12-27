@@ -98,6 +98,13 @@ class AudioFeedback {
     const prefix = target.split('-')[0];
     const langMatch = this.voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
     if (langMatch) return langMatch;
+    if (prefix === 'mr') {
+      return (
+        this.voices.find((v) => v.lang.toLowerCase() === 'hi-in') ||
+        this.voices.find((v) => v.lang.toLowerCase().startsWith('hi-')) ||
+        null
+      );
+    }
     if (prefix === 'en') {
       return this.voices.find((v) => v.lang.toLowerCase().startsWith('en-')) || null;
     }

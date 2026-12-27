@@ -830,6 +830,10 @@ function renderSampleCommands() {
     `${b} अंक`,
     'वापस',
     'स्कोर बताओ',
+    `${a} गुण`,
+    `${b} पॉईंट`,
+    'मागे',
+    'स्कोर सांगा',
     `${a} great serve!`, // noise test — should be ignored!
   ];
   for (const phrase of samples) {
@@ -1275,7 +1279,13 @@ function bindEvents() {
     renderVoiceSettings();
     renderScoreboard();
     renderDiagnostics();
-    showToast(lang === 'hi-IN' ? 'Voice language: Hindi (India)' : 'Voice language: English (India)');
+    const label =
+      lang === 'mr-IN'
+        ? 'Voice language: Marathi (India) — मराठी'
+        : lang === 'hi-IN'
+          ? 'Voice language: Hindi (India) — हिंदी'
+          : 'Voice language: English (India)';
+    showToast(label);
   };
   $('voice-lang-select').addEventListener('change', (e) => setLanguage(e.target.value));
   $('quick-lang-select').addEventListener('change', (e) => setLanguage(e.target.value));

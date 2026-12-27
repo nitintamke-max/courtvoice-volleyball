@@ -131,7 +131,7 @@ test('handles Android Chrome omitting confidence (0) safely', () => {
   assert.equal(fuzzy.status, 'IGNORED_LOW_CONFIDENCE');
 });
 
-test('formats spoken announcements in English (India) and Hindi (India)', () => {
+test('formats spoken announcements in English (India), Hindi (India), and Marathi (India)', () => {
   const state = createMatch({ teamAName: 'Warriors', teamBName: 'Eagles' });
   state.scores = { A: 12, B: 10 };
   const en = formatAnnouncement({ type: 'point', team: 'A', situation: { type: 'normal' } }, state, 'en-IN');
@@ -140,4 +140,62 @@ test('formats spoken announcements in English (India) and Hindi (India)', () => 
   const hi = formatAnnouncement({ type: 'point', team: 'A', situation: { type: 'normal' } }, state, 'hi-IN');
   assert.match(hi, /Warriors को पॉइंट/);
   assert.match(hi, /12/);
+
+  const mr = formatAnnouncement({ type: 'point', team: 'A', situation: { type: 'normal' } }, state, 'mr-IN');
+  assert.match(mr, /Warriors ला एक गुण/);
+  assert.match(mr, /12/);
+
+  const mrSet = formatAnnouncement(
+    {
+      type: 'set_won',
+      winner: 'B',
+      setNumber: 1,
+      setScore: { A: 23, B: 25 },
+      setsWon: { A: 0, B: 1 },
+      sideSwitch: true,
+    },
+    state,
+    'mr-IN',
+  );
+  assert.match(mrSet, /Eagles ने सेट 1 जिंकला/);
+  assert.match(mrSet, /कृपया बाजू बदला/);
+
+  const mrUndo = formatAnnouncement({ type: 'undo' }, state, 'mr-IN');
+  assert.match(mrUndo, /मागील गुण रद्द केला/);
+});
+
+test('recognizes Marathi (India) Devanagari & Romanized commands and rejects chatter', () => {
+  const base = {
+    teams: TEAMS,
+    confidence: 0.91,
+    now: 70000,
+    settings: { ...DEFAULT_VOICE_SETTINGS, language: 'mr-IN' },
+  };
+  const p1 = parseVoiceCommand('वॉरियर्स गुण', base);
+  assert.equal(p1.action, 'score');
+  assert.equal(p1.team, 'A');
+
+  const p2 = parseVoiceCommand('ईगल्स पॉईंट', base);
+  assert.equal(p2.action, 'score');
+  assert.equal(p2.team, 'B');
+
+  const p3 = parseVoiceCommand('टीम अ एक गुण', base);
+  assert.equal(p3.action, 'score');
+  assert.equal(p3.team, 'A');
+
+  const p4 = parseVoiceCommand('Warriors ek gun', base);
+  assert.equal(p4.action, 'score');
+  assert.equal(p4.team, 'A');
+
+  assert.equal(parseVoiceCommand('मागे', base).action, 'undo');
+  assert.equal(parseVoiceCommand('रद्द करा', base).action, 'undo');
+  assert.equal(parseVoiceCommand('चूक', base).action, 'undo');
+  assert.equal(parseVoiceCommand('स्कोर सांगा', base).action, 'show_score');
+  assert.equal(parseVoiceCommand('गुण किती', base).action, 'show_score');
+  assert.equal(parseVoiceCommand('score sanga', base).action, 'show_score');
+
+  // Bare team name without action keyword in Marathi should still be ignored safely
+  const noise = parseVoiceCommand('शाब्बास वॉरियर्स', base);
+  assert.equal(noise.action, 'ignore');
+  assert.equal(noise.status, 'IGNORED_NO_ACTION');
 });

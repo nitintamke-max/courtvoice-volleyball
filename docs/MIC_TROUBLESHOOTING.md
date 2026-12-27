@@ -32,13 +32,13 @@ Use the **Voice & Mic** tab inside the app to pinpoint which layer failed.
    - **Error: `network`:** Chrome's cloud speech engine cannot reach Google servers.
      - Verify mobile data / Wi-Fi is turned ON.
      - Optional: Download offline language packs in **Android Settings → System → Languages → On-device speech recognition** (English India / Hindi India) if your Android version supports it.
-   - **Error: `language-not-supported`:** Switch language temporarily to **English (India)** (`en-IN`), and download Hindi (India) in Google App / Android Speech settings.
+   - **Error: `language-not-supported`:** Switch language temporarily to **English (India)** (`en-IN`), and download Hindi (India) or Marathi (India) in Google App / Android Speech settings.
 
 4. **Card 4 — Speaker / TTS (Announcements)**
    - Tap **Test Speaker**. If silent:
      - Check phone **Media volume** (not Ring volume!).
      - Ensure Bluetooth isn't silently routed to disconnected earbuds.
-     - In **Android Settings → Accessibility / Text-to-speech output**, choose **Speech Services by Google** and install `en-IN` and `hi-IN` voice data.
+     - In **Android Settings → Accessibility / Text-to-speech output**, choose **Speech Services by Google** and install `en-IN`, `hi-IN`, and `mr-IN` voice data.
 
 ---
 
@@ -58,6 +58,6 @@ Common causes of Android mic failures in simple single-file prototypes:
 - **Positioning:** Place the phone 1–2 meters from the scorer/net edge, pointing the bottom microphone toward the court and away from wind.
 - **Avoid wind buffeting:** Place the phone inside an open stand slightly sheltered from direct morning breeze.
 - **Bluetooth speaker:** Pairing a compact outdoor speaker makes score announcements audible to all 10–12 players AND reduces the chance of mis-hearing.
-- **Say clear two-word commands:** Pause briefly and say **`"Warriors point"`**, **`"Eagles score"`**, **`"Undo"`**, or **`"Show score"`** (or Hindi: **`"वॉरियर्स पॉइंट"`**, **`"वापस"`**, **`"स्कोर बताओ"`**).
+- **Say clear two-word commands:** Pause briefly and say **`"Warriors point"`**, **`"Eagles score"`**, **`"Undo"`**, or **`"Show score"`** (Hindi: **`"वॉरियर्स पॉइंट"`**, **`"वापस"`**, **`"स्कोर बताओ"`**; Marathi: **`"वॉरियर्स गुण"`**, **`"मागे"`**, **`"स्कोर सांगा"`**).
 - **If voice misses in loud wind:** Lower the Confidence Threshold slightly (`65% → 55%`) in **Voice & Mic**, OR keep **Require action word** ON and tap the giant **`+1`** backup button whenever needed.
 - **Battery saver / screen lock:** Disable battery optimization for Chrome if Android kills the tab, keep the screen awake using the **☀️** button, and do **not** lock the screen during a match.

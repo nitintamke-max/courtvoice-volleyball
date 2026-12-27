@@ -1,7 +1,7 @@
 {
   "name": "CourtVoice — Volleyball Smart Scorekeeper",
   "short_name": "CourtVoice",
-  "description": "Hands-free Android-friendly volleyball scoreboard with English (India) and Hindi (India) voice scoring, balanced daily teams, and one-tap manual backup.",
+  "description": "Hands-free Android-friendly volleyball scoreboard with English (India), Hindi (India), and Marathi (India) voice scoring, balanced daily teams, and one-tap manual backup.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
